@@ -3,6 +3,8 @@
     <PropertyGroup>
         <!-- Pinned, so a newer SDK does not add rules that break the build. -->
         <AnalysisLevel>11.0-recommended</AnalysisLevel>
+        <!-- Code style: only the rules in .editorconfig. Otherwise editors show every optional style suggestion as an error. -->
+        <AnalysisLevelStyle>11.0-default</AnalysisLevelStyle>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <!-- Package vulnerability reports stay warnings: they can appear without a code change. -->
