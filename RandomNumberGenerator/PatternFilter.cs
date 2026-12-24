@@ -7,11 +7,16 @@ namespace NumberGenerator;
 /// </summary>
 static class PatternFilter
 {
+    /// <summary>The smallest set the rules are meant for.</summary>
+    public const int MinSetSize = 5;
+
+    /// <summary>Sets with no number above this are always rejected.</summary>
+    public const int LastDayOfMonth = 31;
+
     private const int MaxRunLength = 3;
     private const int MaxFromSameTen = 3;
     private const int MaxWithSameLastDigit = 3;
     private const int MinCommonDivisor = 3;
-    private const int LastDayOfMonth = 31;
 
     /// <param name="numbers">
     /// Unique positive numbers in ascending order. Meant for sets of five or

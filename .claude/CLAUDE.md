@@ -12,17 +12,22 @@ Run from the repository root:
 `global.json` pins the SDK to 11.0.x.
 
 ## Layout
-- `RandomNumberGenerator/Program.cs`: menu, input handling and number drawing, as static local functions
+- `RandomNumberGenerator/Program.cs`: only starts the app
+- `RandomNumberGenerator/ConsoleApp.cs`: menu loop, screens and results
+- `RandomNumberGenerator/ConsoleInput.cs`: reading input, the `exit` and `cancel` commands, error messages
+- `RandomNumberGenerator/NumberDrawer.cs`: all random drawing, including the filtered redraw
+- `RandomNumberGenerator/LotteryGame.cs`: each game's texts and number pools. To add a game, define it here and list it in `All`; the menu builds itself from that list
 - `RandomNumberGenerator/PatternFilter.cs`: rules for the excluded patterns, with limits as constants
 - `RandomNumberGenerator/IntegerInputResult.cs`: result of a number prompt (value, cancel or exit)
-- `RandomNumberGenerator.Tests/`: tests for `PatternFilter` (xUnit v3). Keep the `xunit.v3.mtp-off` package: plain `xunit.v3` makes `dotnet test` fail unless `global.json` opts in to Microsoft.Testing.Platform
+- `RandomNumberGenerator.Tests/`: tests for `PatternFilter`, `NumberDrawer`, `LotteryGame` and the parsing in `ConsoleInput` (xUnit v3). Keep the `xunit.v3.mtp-off` package: plain `xunit.v3` makes `dotnet test` fail unless `global.json` opts in to Microsoft.Testing.Platform
 
 ## Rules
 - **Namespaces:** use `NumberGenerator` (tests: `NumberGenerator.Tests`). A namespace called `RandomNumberGenerator` hides .NET's class of that name and breaks the build. Ignore IDE hints to match the project name.
-- **Randomness:** draw only with `System.Security.Cryptography.RandomNumberGenerator`, never `System.Random` or `% n`. For inclusive ranges call `GenerateInclusive`; a plain `maximum + 1` overflows at `int.MaxValue`.
+- **Randomness:** draw only with `System.Security.Cryptography.RandomNumberGenerator`, never `System.Random` or `% n`. For inclusive ranges call `NumberDrawer.GenerateInclusive`; a plain `maximum + 1` overflows at `int.MaxValue`.
 - **Filtering:** redraw the whole set when it matches a pattern. Never swap out single numbers: that makes some combinations more likely than others.
 - **Filter scope:** only Lotto and the main EuroJackpot numbers. Never the two Euro numbers: any pair counts as equal steps, so the redraw loop would never end.
 - **Changing a filter rule:** update its tests, the expected totals in the exhaustive tests, and the pattern list and percentages in `README.md`. Work out new totals independently of `PatternFilter`; don't copy the number from a failing test.
-- **Input:** read through `ReadInput`, which treats closed input as `exit`. Every prompt must accept `exit`; number prompts also accept `cancel`, which goes straight back to the menu.
-- **Screen and exit:** use `ClearScreen` (`Console.Clear` throws when output is redirected) and `CloseApplication` (prints the closing message).
+- **Sets:** a set is all of a game's pools together. No set repeats within one request, and a repeat is redrawn whole.
+- **Input:** read through `ConsoleInput.ReadInput`, which treats closed input as `exit`. Every prompt must accept `exit`; number prompts also accept `cancel`, which goes straight back to the menu.
+- **Screen and exit:** use `ConsoleApp.ClearScreen` (`Console.Clear` throws when output is redirected). Pass an exit request back up to `ConsoleApp.Run`, which prints the closing message; don't call `Environment.Exit`.
 - **Wording:** never suggest that filtering improves the odds of winning. It can only make sharing a prize less likely.

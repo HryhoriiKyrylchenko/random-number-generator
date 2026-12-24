@@ -18,6 +18,15 @@ dotnet run --project RandomNumberGenerator
 
 Choose an option from the menu. At the menu or a number prompt, type `cancel` to return to the menu. Type `exit` at any prompt to close the app.
 
+For EuroJackpot and Lotto the app then asks how many sets to generate: a whole number from 1 to 100, or just Enter for one. No set appears twice in one list; EuroJackpot sets with the same main numbers but different Euro numbers count as different. Several sets are shown as a numbered list:
+
+```
+Main numbers (1-50)  |  Euro numbers (1-12):
+1.   4  11  23  38  47  |   2   9
+2.   8  19  27  33  50  |   5  11
+3.   1  14  22  36  41  |   2   9
+```
+
 ## How random are the numbers?
 
 The app uses .NET's `System.Security.Cryptography.RandomNumberGenerator`, which draws from the operating system's cryptographic generator. The numbers can't practically be predicted, and each draw gives every number in the range the same chance. The filter described below then rejects some lottery sets.
@@ -46,4 +55,4 @@ The rules are in [PatternFilter.cs](RandomNumberGenerator/PatternFilter.cs), wit
 dotnet test
 ```
 
-The tests check each pattern rule and count the accepted combinations across every possible Lotto and EuroJackpot main-number draw.
+The tests check each pattern rule and count the accepted combinations across every possible Lotto and EuroJackpot main-number draw. They also cover the random drawing, lists of several sets, the game definitions and the limits on the number of sets.

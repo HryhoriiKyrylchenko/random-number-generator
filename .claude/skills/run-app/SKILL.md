@@ -1,6 +1,6 @@
 ---
 name: run-app
-description: Run this console app with scripted input to check a change in the real app. Use after changing Program.cs, or when asked to run or try the app.
+description: Run this console app with scripted input to check a change in the real app. Use after changing the app code, or when asked to run or try the app.
 ---
 
 # Run the app with scripted input
@@ -10,7 +10,7 @@ The app reads one line per prompt, so pipe the input in. Always end with `exit`.
 ```bash
 dotnet build RandomNumberGenerator.sln
 APP=RandomNumberGenerator/bin/Debug/net11.0/RandomNumberGenerator.exe
-printf '3\n\nexit\n' | timeout 20 "$APP"; echo "exit code ${PIPESTATUS[1]}"
+printf '3\n\n\nexit\n' | timeout 20 "$APP"; echo "exit code ${PIPESTATUS[1]}"
 ```
 
 An empty line answers "Press Enter to return to the menu".
@@ -20,8 +20,13 @@ An empty line answers "Press Enter to return to the menu".
 | Single number, 1 to 10 | `1\n1\n10\n\nexit\n` |
 | Largest maximum | `1\n1\n2147483647\n\nexit\n` |
 | Cancel goes straight to the menu | `1\ncancel\nexit\n` |
-| EuroJackpot | `2\n\nexit\n` |
-| Lotto | `3\n\nexit\n` |
+| EuroJackpot, one set (Enter) | `2\n\n\nexit\n` |
+| Lotto, one set (Enter) | `3\n\n\nexit\n` |
+| EuroJackpot, several sets | `2\n3\n\nexit\n` |
+| Lotto, several sets | `3\n100\n\nexit\n` |
+| Invalid set count, then a valid one | `3\n0\n101\nabc\n2\n\nexit\n` |
+| Cancel at the set count prompt | `3\ncancel\nexit\n` |
+| Exit at the set count prompt | `2\nexit\n` |
 | Exit at a number prompt | `1\nexit\n` |
 | Closed input, no `exit` | `3\n` |
 
