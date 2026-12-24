@@ -1,0 +1,83 @@
+name: Release
+
+# Pushing a tag such as v1.2.3 publishes a release with the standalone .exe.
+# A manual run only builds and tests the .exe, without publishing anything.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Get the version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::The tag must look like v1.2.3"
+              exit 1
+            fi
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version=0.0.0
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: dotnet test RandomNumberGenerator.sln --configuration Release
+
+      - name: Build the .exe
+        run: |
+          dotnet publish RandomNumberGenerator -p:PublishProfile=win-x64 -p:Version="$VERSION"
+          mkdir release
+          cp artifacts/win-x64/RandomNumberGenerator.exe "release/RandomNumberGenerator-$VERSION-win-x64.exe"
+          cd release
+          sha256sum --text *.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Try the .exe
+        run: |
+          output=$(printf '3\n2\n\nexit\n' | timeout 60 release/*.exe)
+          echo "$output"
+          grep -q 'Application closed.' <<< "$output"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes

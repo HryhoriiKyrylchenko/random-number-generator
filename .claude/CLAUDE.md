@@ -14,6 +14,8 @@ Run from the repository root:
 
 `.github/workflows/ci.yml` checks formatting, builds and tests on Linux and Windows for pushes to `main` and pull requests. Before pushing, run `dotnet format RandomNumberGenerator.sln --verify-no-changes`: the build does not catch every formatting problem.
 
+`.github/workflows/release.yml` publishes a GitHub release with the `.exe` when a tag like `v1.2.3` is pushed. This is public: push a tag only when the user asks for a release. Starting the workflow by hand is a test build that publishes nothing.
+
 ## Layout
 - `RandomNumberGenerator/Program.cs`: only starts the app
 - `RandomNumberGenerator/ConsoleApp.cs`: menu loop, screens and results
