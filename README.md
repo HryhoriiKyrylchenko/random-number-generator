@@ -56,3 +56,7 @@ dotnet test
 ```
 
 The tests check each pattern rule and count the accepted combinations across every possible Lotto and EuroJackpot main-number draw. They also cover the random drawing, lists of several sets, the game definitions and the limits on the number of sets.
+
+## License
+
+[MIT](LICENSE)
