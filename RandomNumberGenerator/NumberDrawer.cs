@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace NumberGenerator;
 
-static class NumberDrawer
+internal static class NumberDrawer
 {
     public static int GenerateInclusive(int minimum, int maximum)
     {
@@ -21,23 +21,30 @@ static class NumberDrawer
 
     // Returns distinct sets, each holding one sorted array per pool of the game.
     // A repeated set is redrawn as a whole, so no combination is favoured.
-    public static IReadOnlyList<int[][]> DrawDistinctSets(LotteryGame game, int count)
+    // The rules apply to the pools that exclude patterns; with none, nothing is filtered.
+    public static IReadOnlyList<int[][]> DrawDistinctSets(
+        LotteryGame game,
+        int count,
+        IReadOnlyCollection<PatternRule> rules)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, LotteryGame.MinSets);
 
         // Asking for more sets than exist would never end. The filter is not
         // counted here, which only matters for pools far smaller than real games.
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(
-            (BigInteger)count,
-            CountCombinations(game),
-            nameof(count));
+        if (CountCombinations(game) < count)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(count),
+                count,
+                "The game has fewer different sets than requested.");
+        }
 
         var drawn = new HashSet<string>();
         var sets = new List<int[][]>(count);
 
         while (sets.Count < count)
         {
-            var set = DrawSet(game);
+            var set = DrawSet(game, rules);
 
             if (drawn.Add(SetKey(set)))
             {
@@ -48,12 +55,12 @@ static class NumberDrawer
         return sets;
     }
 
-    private static int[][] DrawSet(LotteryGame game) =>
-        game.Pools.Select(DrawPool).ToArray();
+    private static int[][] DrawSet(LotteryGame game, IReadOnlyCollection<PatternRule> rules) =>
+        [.. game.Pools.Select(pool => DrawPool(pool, rules))];
 
-    private static int[] DrawPool(NumberPool pool) =>
+    private static int[] DrawPool(NumberPool pool, IReadOnlyCollection<PatternRule> rules) =>
         pool.ExcludePatterns
-            ? DrawFiltered(pool.Count, pool.Minimum, pool.Maximum)
+            ? DrawFiltered(pool.Count, pool.Minimum, pool.Maximum, rules)
             : DrawUnique(pool.Count, pool.Minimum, pool.Maximum);
 
     // For example "3,12,25;2,11". The pools are sorted, so equal sets give equal keys.
@@ -80,21 +87,29 @@ static class NumberDrawer
         return combinations;
     }
 
-    // Redraws the whole set until it has no common pattern, so every
+    // Redraws the whole set until no rule matches it, so every
     // remaining combination stays equally likely. Returns sorted numbers.
     public static int[] DrawFiltered(
         int count,
         int minimum,
-        int maximum)
+        int maximum,
+        IReadOnlyCollection<PatternRule> rules)
     {
-        // Catches the obvious pools for which the loop below might never end.
+        // Catches the obvious sets for which the loop below might never end.
         // Unusual ones, such as 5 of 41-50, are not detected.
-        ArgumentOutOfRangeException.ThrowIfLessThan(
-            count,
-            PatternFilter.MinSetSize);
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(
-            maximum,
-            PatternFilter.LastDayOfMonth);
+        if (rules.Count > 0)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(
+                count,
+                PatternFilter.MinSetSize);
+        }
+
+        if (rules.Contains(PatternFilter.LowNumbers))
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(
+                maximum,
+                PatternFilter.LastDayOfMonth);
+        }
 
         int[] numbers;
 
@@ -102,7 +117,7 @@ static class NumberDrawer
         {
             numbers = DrawUnique(count, minimum, maximum);
         }
-        while (PatternFilter.HasCommonPattern(numbers));
+        while (PatternFilter.HasCommonPattern(numbers, rules));
 
         return numbers;
     }
@@ -127,6 +142,6 @@ static class NumberDrawer
             numbers.Add(randomNumber);
         }
 
-        return numbers.Order().ToArray();
+        return [.. numbers.Order()];
     }
 }

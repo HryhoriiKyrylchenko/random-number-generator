@@ -1,6 +1,6 @@
 namespace NumberGenerator;
 
-readonly record struct IntegerInputResult(
+internal readonly record struct IntegerInputResult(
     int Value,
     bool IsCancelled,
     bool IsExitRequested)

@@ -2,9 +2,12 @@ using System.Globalization;
 
 namespace NumberGenerator;
 
-static class ConsoleApp
+internal static class ConsoleApp
 {
     private const string SingleNumberOption = "1";
+
+    // Kept until the app closes; every start has the default rules.
+    private static readonly HashSet<PatternRule> ActiveRules = [.. PatternFilter.Defaults];
 
     private enum ScreenResult
     {
@@ -60,11 +63,118 @@ static class ConsoleApp
             return GenerateGameSets(game);
         }
 
+        if (selection == FilterOption())
+        {
+            return ShowFilterScreen();
+        }
+
         ConsoleInput.DisplayError(
             $"Invalid option. Please select {DescribeOptions()}.");
 
         return ScreenResult.Completed;
     }
+
+    // Stays on the screen until the user goes back or exits. An invalid choice
+    // does not redraw it, so that the error stays visible.
+    private static ScreenResult ShowFilterScreen()
+    {
+        DisplayFilterScreen();
+
+        while (true)
+        {
+            var input = ConsoleInput.ReadInput();
+
+            if (ConsoleInput.IsExit(input))
+            {
+                return ScreenResult.ExitRequested;
+            }
+
+            if (input.Length == 0 || ConsoleInput.IsCancel(input))
+            {
+                return ScreenResult.Cancelled;
+            }
+
+            if (ApplyFilterChoice(input))
+            {
+                DisplayFilterScreen();
+            }
+            else
+            {
+                ConsoleInput.DisplayError(
+                    $"Invalid option. Please enter a number from {FilterChoice(0)} " +
+                    $"to {TurnAllOffChoice()}, or press Enter to return to the menu.");
+                Console.WriteLine();
+                Console.Write("Select an option: ");
+            }
+        }
+    }
+
+    private static void DisplayFilterScreen()
+    {
+        ClearScreen();
+        Console.WriteLine("=== Pattern filter ===");
+        Console.WriteLine();
+
+        for (var index = 0; index < PatternFilter.All.Count; index++)
+        {
+            var rule = PatternFilter.All[index];
+            var marker = ActiveRules.Contains(rule) ? "[on] " : "[off]";
+
+            Console.WriteLine($"{FilterChoice(index)}. {marker} {rule.Description}");
+        }
+
+        Console.WriteLine($"{TurnAllOnChoice()}. Turn all rules on");
+        Console.WriteLine($"{TurnAllOffChoice()}. Turn all rules off");
+        Console.WriteLine();
+        Console.WriteLine("Type a number to apply it.");
+        Console.WriteLine("Press Enter or type 'cancel' to return to the menu.");
+        Console.WriteLine("Type 'exit' to close the application.");
+        Console.WriteLine();
+        Console.Write("Select an option: ");
+    }
+
+    // Returns false when the input is not one of the listed numbers.
+    private static bool ApplyFilterChoice(string input)
+    {
+        if (input == TurnAllOnChoice())
+        {
+            ActiveRules.UnionWith(PatternFilter.All);
+            return true;
+        }
+
+        if (input == TurnAllOffChoice())
+        {
+            ActiveRules.Clear();
+            return true;
+        }
+
+        for (var index = 0; index < PatternFilter.All.Count; index++)
+        {
+            if (input == FilterChoice(index))
+            {
+                ToggleRule(PatternFilter.All[index]);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void ToggleRule(PatternRule rule)
+    {
+        if (!ActiveRules.Remove(rule))
+        {
+            ActiveRules.Add(rule);
+        }
+    }
+
+    // The rules are numbered from 1, followed by the two actions for all of them.
+    private static string FilterChoice(int index) =>
+        (index + 1).ToString(CultureInfo.InvariantCulture);
+
+    private static string TurnAllOnChoice() => FilterChoice(PatternFilter.All.Count);
+
+    private static string TurnAllOffChoice() => FilterChoice(PatternFilter.All.Count + 1);
 
     // Console.Clear throws when output goes to a file or pipe.
     private static void ClearScreen()
@@ -89,6 +199,9 @@ static class ConsoleApp
                 $"{GameOption(index)}. {LotteryGame.All[index].MenuLabel}");
         }
 
+        Console.WriteLine(
+            $"{FilterOption()}. Pattern filter ({DescribeRuleCount()} on)");
+
         Console.WriteLine();
         Console.WriteLine("Type 'cancel' to return to the menu.");
         Console.WriteLine("Type 'exit' to close the application.");
@@ -99,6 +212,32 @@ static class ConsoleApp
     // Games are listed after the single number option, so they start at 2.
     private static string GameOption(int index) =>
         (index + 2).ToString(CultureInfo.InvariantCulture);
+
+    // The filter screen is listed after the last game.
+    private static string FilterOption() => GameOption(LotteryGame.All.Count);
+
+    // For example "6 of 7 rules".
+    private static string DescribeRuleCount() =>
+        $"{ActiveRules.Count} of {PatternFilter.All.Count} rules";
+
+    // Names the filtered pools only when the game also has unfiltered ones.
+    private static string DescribeFilter(LotteryGame game)
+    {
+        if (ActiveRules.Count == 0)
+        {
+            return "Pattern filter: off, all combinations are possible.";
+        }
+
+        var filtered = game.Pools
+            .Where(pool => pool.ExcludePatterns)
+            .Select(pool => pool.Label)
+            .ToArray();
+        var scope = filtered.Length == game.Pools.Count
+            ? ""
+            : $" ({string.Join(", ", filtered)} only)";
+
+        return $"Pattern filter: {DescribeRuleCount()} on{scope}.";
+    }
 
     private static LotteryGame? FindGame(string selection)
     {
@@ -113,17 +252,16 @@ static class ConsoleApp
         return null;
     }
 
-    // For example "1, 2 or 3".
+    // For example "1, 2, 3 or 4".
     private static string DescribeOptions()
     {
         var gameOptions = Enumerable
             .Range(0, LotteryGame.All.Count)
-            .Select(GameOption)
-            .ToArray();
+            .Select(GameOption);
 
-        string[] leading = [SingleNumberOption, .. gameOptions[..^1]];
+        string[] leading = [SingleNumberOption, .. gameOptions];
 
-        return $"{string.Join(", ", leading)} or {gameOptions[^1]}";
+        return $"{string.Join(", ", leading)} or {FilterOption()}";
     }
 
     private static ScreenResult GenerateSingleNumber()
@@ -178,7 +316,7 @@ static class ConsoleApp
     {
         ClearScreen();
         Console.WriteLine($"=== {game.Title} ===");
-        Console.WriteLine(game.FilterNote);
+        Console.WriteLine(DescribeFilter(game));
         Console.WriteLine();
 
         var countResult = ConsoleInput.ReadIntegerInRange(
@@ -198,7 +336,10 @@ static class ConsoleApp
             return ScreenResult.ExitRequested;
         }
 
-        var sets = NumberDrawer.DrawDistinctSets(game, countResult.Value);
+        var sets = NumberDrawer.DrawDistinctSets(
+            game,
+            countResult.Value,
+            ActiveRules);
 
         if (sets.Count == 1)
         {

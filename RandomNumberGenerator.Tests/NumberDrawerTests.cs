@@ -76,19 +76,26 @@ public class NumberDrawerTests
     // Each number is in well over 1% of valid sets, so the odds of one never being drawn
     // are below 50 * 0.99^10000, about 1e-42.
     [Theory]
-    [InlineData(5, 1, 50)]
-    [InlineData(6, 1, 49)]
-    public void DrawFiltered_GamePool_ReturnsValidSetsWithoutCommonPatterns(int count, int minimum, int maximum)
+    [InlineData(5, 1, 50, false)]
+    [InlineData(6, 1, 49, false)]
+    [InlineData(5, 1, 50, true)]
+    [InlineData(6, 1, 49, true)]
+    public void DrawFiltered_GamePool_ReturnsValidSetsWithoutCommonPatterns(
+        int count,
+        int minimum,
+        int maximum,
+        bool allRules)
     {
+        var rules = Rules(allRules);
         var drawn = new HashSet<int>();
 
         for (var i = 0; i < 10_000; i++)
         {
-            var numbers = NumberDrawer.DrawFiltered(count, minimum, maximum);
+            var numbers = NumberDrawer.DrawFiltered(count, minimum, maximum, rules);
 
             AssertValidSet(numbers, count, minimum, maximum);
             Assert.False(
-                PatternFilter.HasCommonPattern(numbers),
+                PatternFilter.HasCommonPattern(numbers, rules),
                 $"Common pattern: {string.Join(", ", numbers)}");
 
             drawn.UnionWith(numbers);
@@ -98,41 +105,72 @@ public class NumberDrawerTests
     }
 
     // Every filtered set is checked, so a missing filter cannot slip through:
-    // over 10% of EuroJackpot and Lotto draws have a common pattern.
+    // over 7% of EuroJackpot and Lotto draws have a common pattern.
     [Theory]
-    [InlineData("EuroJackpot")]
-    [InlineData("Lotto")]
-    public void DrawDistinctSets_RealGame_ReturnsRequestedNumberOfValidDistinctSets(string name)
+    [InlineData("EuroJackpot", false)]
+    [InlineData("Lotto", false)]
+    [InlineData("EuroJackpot", true)]
+    [InlineData("Lotto", true)]
+    public void DrawDistinctSets_RealGame_ReturnsRequestedNumberOfValidDistinctSets(string name, bool allRules)
     {
-        var game = name == "Lotto" ? LotteryGame.Lotto : LotteryGame.EuroJackpot;
+        var game = RealGame(name);
+        var rules = Rules(allRules);
 
         for (var i = 0; i < 10; i++)
         {
-            var sets = NumberDrawer.DrawDistinctSets(game, LotteryGame.MaxSets);
+            var sets = NumberDrawer.DrawDistinctSets(game, LotteryGame.MaxSets, rules);
 
             Assert.Equal(LotteryGame.MaxSets, sets.Count);
-            Assert.All(sets, set => AssertValidGameSet(game, set));
+            Assert.All(sets, set => AssertValidGameSet(game, set, rules));
             AssertDistinct(sets);
         }
     }
 
+    // Over 7% of EuroJackpot main numbers and 8% of Lotto sets have a common pattern,
+    // so none in 1,000 unfiltered sets has odds below 0.93^1000, about 3e-32.
+    [Theory]
+    [InlineData("EuroJackpot")]
+    [InlineData("Lotto")]
+    public void DrawDistinctSets_NoRules_ReturnsValidDistinctSetsIncludingPatterns(string name)
+    {
+        var game = RealGame(name);
+        var patterned = 0;
+
+        for (var i = 0; i < 10; i++)
+        {
+            var sets = NumberDrawer.DrawDistinctSets(game, LotteryGame.MaxSets, []);
+
+            Assert.Equal(LotteryGame.MaxSets, sets.Count);
+            Assert.All(sets, set => AssertValidNumbers(game, set));
+            AssertDistinct(sets);
+
+            // The first pool is the filtered one in both games.
+            patterned += sets.Count(set => PatternFilter.HasCommonPattern(set[0], PatternFilter.Defaults));
+        }
+
+        Assert.True(patterned > 0, "No set with a common pattern was drawn.");
+    }
+
     [Fact]
     public void DrawDistinctSets_OneSet_ReturnsOneSet() =>
-        Assert.Single(NumberDrawer.DrawDistinctSets(LotteryGame.Lotto, 1));
+        Assert.Single(NumberDrawer.DrawDistinctSets(LotteryGame.Lotto, 1, PatternFilter.Defaults));
 
     // All 6 sets exist only once, so repeats must be redrawn. Without that, one
     // request has no repeat with odds 6!/6^6 (under 2%), and 20 in a row never.
-    [Fact]
-    public void DrawDistinctSets_EveryCombinationOfOnePool_ReturnsEachOnce()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DrawDistinctSets_EveryCombinationOfOnePool_ReturnsEachOnce(bool defaultRules)
     {
+        var rules = defaultRules ? PatternFilter.Defaults : [];
         var game = TinyGame(new NumberPool("Numbers", 2, 1, 4, ExcludePatterns: false));
 
         for (var i = 0; i < 20; i++)
         {
-            var sets = NumberDrawer.DrawDistinctSets(game, 6);
+            var sets = NumberDrawer.DrawDistinctSets(game, 6, rules);
 
             Assert.Equal(6, sets.Count);
-            Assert.All(sets, set => AssertValidGameSet(game, set));
+            Assert.All(sets, set => AssertValidGameSet(game, set, rules));
             AssertDistinct(sets);
         }
     }
@@ -145,10 +183,10 @@ public class NumberDrawerTests
             new NumberPool("First", 1, 1, 2, ExcludePatterns: false),
             new NumberPool("Second", 1, 1, 3, ExcludePatterns: false));
 
-        var sets = NumberDrawer.DrawDistinctSets(game, 6);
+        var sets = NumberDrawer.DrawDistinctSets(game, 6, PatternFilter.Defaults);
 
         Assert.Equal(6, sets.Count);
-        Assert.All(sets, set => AssertValidGameSet(game, set));
+        Assert.All(sets, set => AssertValidGameSet(game, set, PatternFilter.Defaults));
         AssertDistinct(sets);
     }
 
@@ -163,22 +201,41 @@ public class NumberDrawerTests
 
         Assert.Throws<ArgumentOutOfRangeException>(
             nameof(count),
-            () => NumberDrawer.DrawDistinctSets(game, count));
+            () => NumberDrawer.DrawDistinctSets(game, count, PatternFilter.Defaults));
     }
 
     private static LotteryGame TinyGame(params NumberPool[] pools) =>
-        new("Test", "Test", "Test", pools);
+        new("Test", "Test", pools);
 
-    private static void AssertValidGameSet(LotteryGame game, int[][] set)
+    private static IReadOnlyList<PatternRule> Rules(bool all) =>
+        all ? PatternFilter.All : PatternFilter.Defaults;
+
+    private static LotteryGame RealGame(string name) =>
+        name == "Lotto" ? LotteryGame.Lotto : LotteryGame.EuroJackpot;
+
+    // Valid and, where the pool is filtered, without a pattern the rules exclude.
+    private static void AssertValidGameSet(
+        LotteryGame game,
+        int[][] set,
+        IReadOnlyList<PatternRule> rules)
+    {
+        AssertValidNumbers(game, set);
+
+        foreach (var (pool, numbers) in game.Pools.Zip(set))
+        {
+            Assert.False(
+                pool.ExcludePatterns && PatternFilter.HasCommonPattern(numbers, rules),
+                $"Common pattern: {string.Join(", ", numbers)}");
+        }
+    }
+
+    private static void AssertValidNumbers(LotteryGame game, int[][] set)
     {
         Assert.Equal(game.Pools.Count, set.Length);
 
         foreach (var (pool, numbers) in game.Pools.Zip(set))
         {
             AssertValidSet(numbers, pool.Count, pool.Minimum, pool.Maximum);
-            Assert.False(
-                pool.ExcludePatterns && PatternFilter.HasCommonPattern(numbers),
-                $"Common pattern: {string.Join(", ", numbers)}");
         }
     }
 
@@ -202,13 +259,25 @@ public class NumberDrawerTests
             nameof(count),
             () => NumberDrawer.DrawUnique(count, minimum, maximum));
 
-    // Four numbers are fewer than the filter is meant for. With a maximum
-    // of 31 every set matches a pattern, so the call would never return.
-    [Theory]
-    [InlineData(4, 50, "count")]
-    [InlineData(5, 31, "maximum")]
-    public void DrawFiltered_UnsuitablePool_Throws(int count, int maximum, string parameter) =>
+    // The rules are meant for five or more numbers.
+    [Fact]
+    public void DrawFiltered_FourNumbersWithARule_Throws() =>
         Assert.Throws<ArgumentOutOfRangeException>(
-            parameter,
-            () => NumberDrawer.DrawFiltered(count, 1, maximum));
+            "count",
+            () => NumberDrawer.DrawFiltered(4, 1, 50, [PatternFilter.SameParity]));
+
+    [Fact]
+    public void DrawFiltered_FourNumbersWithoutRules_ReturnsSet() =>
+        AssertValidSet(NumberDrawer.DrawFiltered(4, 1, 50, []), 4, 1, 50);
+
+    // Every set from 1-31 matches the rule, so the call would never return.
+    [Fact]
+    public void DrawFiltered_MaximumIs31WithLowNumbersRule_Throws() =>
+        Assert.Throws<ArgumentOutOfRangeException>(
+            "maximum",
+            () => NumberDrawer.DrawFiltered(5, 1, 31, PatternFilter.All));
+
+    [Fact]
+    public void DrawFiltered_MaximumIs31WithoutLowNumbersRule_ReturnsSet() =>
+        AssertValidSet(NumberDrawer.DrawFiltered(5, 1, 31, PatternFilter.Defaults), 5, 1, 31);
 }

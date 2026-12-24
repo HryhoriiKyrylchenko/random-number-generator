@@ -18,7 +18,7 @@ public class LotteryGameTests
             [(6, 1, 49, true)],
             Rules(LotteryGame.Lotto));
 
-    // NumberDrawer.DrawFiltered rejects any other pool.
+    // With all rules on, NumberDrawer.DrawFiltered rejects any other pool.
     [Fact]
     public void All_FilteredPools_SuitTheFilter() =>
         Assert.All(

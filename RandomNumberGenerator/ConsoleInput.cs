@@ -1,6 +1,6 @@
 namespace NumberGenerator;
 
-static class ConsoleInput
+internal static class ConsoleInput
 {
     private const string ExitCommand = "exit";
     private const string CancelCommand = "cancel";

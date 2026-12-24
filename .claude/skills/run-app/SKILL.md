@@ -25,6 +25,13 @@ An empty line answers "Press Enter to return to the menu".
 | EuroJackpot, several sets | `2\n3\n\nexit\n` |
 | Lotto, several sets | `3\n100\n\nexit\n` |
 | Invalid set count, then a valid one | `3\n0\n101\nabc\n2\n\nexit\n` |
+| All filter rules off, then draw | `4\n9\n\n3\n100\n\nexit\n` |
+| Rule 7 on, then draw | `4\n7\ncancel\n3\n100\n\nexit\n` |
+| One rule off and on again | `4\n1\n1\n\nexit\n` |
+| All rules off, on again, then draw | `4\n9\n8\n\n3\n\n\nexit\n` |
+| Invalid filter choices, then back | `4\n0\n10\nabc\n\nexit\n` |
+| Exit at the filter screen | `4\nexit\n` |
+| Closed input at the filter screen | `4\n` |
 | Cancel at the set count prompt | `3\ncancel\nexit\n` |
 | Exit at the set count prompt | `2\nexit\n` |
 | Exit at a number prompt | `1\nexit\n` |
