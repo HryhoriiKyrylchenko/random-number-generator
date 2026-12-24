@@ -11,6 +11,8 @@ Run from the repository root:
 
 `global.json` pins the SDK to 11.0.x.
 
+`.github/workflows/ci.yml` checks formatting, builds and tests on Linux and Windows for pushes to `main` and pull requests. Before pushing, run `dotnet format RandomNumberGenerator.sln --verify-no-changes`: the build does not catch every formatting problem.
+
 ## Layout
 - `RandomNumberGenerator/Program.cs`: only starts the app
 - `RandomNumberGenerator/ConsoleApp.cs`: menu loop, screens and results

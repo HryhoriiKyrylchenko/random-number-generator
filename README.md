@@ -1,5 +1,7 @@
 # Random Number Generator
 
+[![Build and test](https://github.com/HryhoriiKyrylchenko/random-number-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/HryhoriiKyrylchenko/random-number-generator/actions/workflows/ci.yml)
+
 A .NET console app that generates random numbers and lottery picks.
 
 | Option | What it generates |

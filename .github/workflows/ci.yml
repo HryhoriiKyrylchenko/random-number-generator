@@ -1,0 +1,43 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore RandomNumberGenerator.sln
+
+      - name: Check formatting
+        run: dotnet format RandomNumberGenerator.sln --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build RandomNumberGenerator.sln --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test RandomNumberGenerator.sln --no-build --configuration Release
