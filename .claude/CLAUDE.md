@@ -7,6 +7,7 @@ Run from the repository root:
 - Build: `dotnet build RandomNumberGenerator.sln` (keep it at 0 warnings)
 - Test: `dotnet test RandomNumberGenerator.sln`
 - Run: `dotnet run --project RandomNumberGenerator`
+- Standalone Windows `.exe`: `dotnet publish RandomNumberGenerator -p:PublishProfile=win-x64` (output in `artifacts/win-x64/`, not committed). It is trimmed, so avoid reflection and fix trim warnings
 - Check behaviour in the running app: use the `run-app` skill
 
 `global.json` pins the SDK to 11.0.x.

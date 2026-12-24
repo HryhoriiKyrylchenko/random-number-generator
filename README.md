@@ -29,6 +29,14 @@ Main numbers (1-50)  |  Euro numbers (1-12):
 3.   1  14  22  36  41  |   2   9
 ```
 
+## Build a standalone .exe
+
+```
+dotnet publish RandomNumberGenerator -p:PublishProfile=win-x64
+```
+
+This creates `artifacts/win-x64/RandomNumberGenerator.exe`, a single file of about 19 MB. It runs on 64-bit Windows without .NET installed.
+
 ## How random are the numbers?
 
 The app uses .NET's `System.Security.Cryptography.RandomNumberGenerator`, which draws from the operating system's cryptographic generator. The numbers can't practically be predicted, and each draw gives every number in the range the same chance. The filter described below then rejects some lottery sets.
