@@ -10,7 +10,11 @@ A .NET console app that generates random numbers and lottery picks.
 | 2 | EuroJackpot: 5 main numbers from 1–50 and 2 Euro numbers from 1–12 |
 | 3 | Lotto (Poland): 6 numbers from 1–49 |
 
-## Run it
+## Download
+
+Get the `.exe` for 64-bit Windows from the [latest release](https://github.com/HryhoriiKyrylchenko/random-number-generator/releases/latest). You don't need to install .NET. The file isn't digitally signed, so Windows may show a warning before it runs.
+
+## Run it from source
 
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download).
 
