@@ -6,8 +6,8 @@ internal static class ConsoleApp
 {
     private const string SingleNumberOption = "1";
 
-    // Kept until the app closes; every start has the default rules.
-    private static readonly HashSet<PatternRule> ActiveRules = [.. PatternFilter.Defaults];
+    // Run fills this with the default rules; changes are kept until it returns.
+    private static readonly HashSet<PatternRule> ActiveRules = [];
 
     private enum ScreenResult
     {
@@ -18,6 +18,9 @@ internal static class ConsoleApp
 
     public static void Run()
     {
+        ActiveRules.Clear();
+        ActiveRules.UnionWith(PatternFilter.Defaults);
+
         ScreenResult result;
 
         do

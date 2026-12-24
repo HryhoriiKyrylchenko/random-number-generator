@@ -74,7 +74,7 @@ The rules are in [PatternFilter.cs](RandomNumberGenerator/PatternFilter.cs), wit
 dotnet test
 ```
 
-The tests check each pattern rule and count the rejected and accepted combinations across every possible Lotto and EuroJackpot main-number draw. They also cover the random drawing, lists of several sets, the game definitions and the limits on the number of sets.
+The tests check each pattern rule and count the rejected and accepted combinations across every possible Lotto and EuroJackpot main-number draw. They also cover the random drawing, lists of several sets, the game definitions, the limits on the number of sets, and the pattern filter screen.
 
 ## License
 

@@ -24,7 +24,7 @@ Run from the repository root:
 - `RandomNumberGenerator/LotteryGame.cs`: each game's texts and number pools. To add a game, define it here and list it in `All`; the menu builds itself from that list
 - `RandomNumberGenerator/PatternFilter.cs`: the rules for the excluded patterns, with limits as constants. To add a rule, define it here and list it in `All`; the filter screen builds itself from that list
 - `RandomNumberGenerator/IntegerInputResult.cs`: result of a number prompt (value, cancel or exit)
-- `RandomNumberGenerator.Tests/`: tests for `PatternFilter`, `NumberDrawer`, `LotteryGame` and the parsing in `ConsoleInput` (xUnit v3). Keep the `xunit.v3.mtp-off` package: plain `xunit.v3` makes `dotnet test` fail unless `global.json` opts in to Microsoft.Testing.Platform
+- `RandomNumberGenerator.Tests/`: tests for `PatternFilter`, `NumberDrawer`, `LotteryGame`, the parsing in `ConsoleInput`, and the filter screen in `ConsoleApp` (xUnit v3). `ConsoleAppTests` runs the whole app with typed input. Keep every test that uses the console in that class: test classes run in parallel and share one console. Keep the `xunit.v3.mtp-off` package: plain `xunit.v3` makes `dotnet test` fail unless `global.json` opts in to Microsoft.Testing.Platform
 
 ## Rules
 - **Namespaces:** use `NumberGenerator` (tests: `NumberGenerator.Tests`). A namespace called `RandomNumberGenerator` hides .NET's class of that name and breaks the build. Ignore IDE hints to match the project name.
